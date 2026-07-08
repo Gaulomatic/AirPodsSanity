@@ -40,7 +40,7 @@ private extension AirPodsObserver
 	func UpdateDefaultInputDevice()
 	{
 		guard let __DefaultInputDevice = self._Simply.defaultInputDevice else { return }
-		guard let _ = self._Preferences.AirPodsDeviceNames.filter({ $0 == __DefaultInputDevice.name }).first else
+		guard self.IsAirPodsDeviceActive(defaultInputDevice: __DefaultInputDevice) else
 		{
 			self._DefaultInputDeviceName = __DefaultInputDevice.name
 			return
@@ -74,10 +74,32 @@ private extension AirPodsObserver
 		}
 	}
 
+	func IsAirPodsDeviceActive(defaultInputDevice: AudioDevice) -> Bool
+	{
+		let __AirPodsDeviceNames = self._Preferences.AirPodsDeviceNames
+
+		if __AirPodsDeviceNames.contains(defaultInputDevice.name)
+		{
+			return true
+		}
+
+		guard let __DefaultOutputDevice = self._Simply.defaultOutputDevice else { return false }
+
+		return __AirPodsDeviceNames.contains(__DefaultOutputDevice.name)
+	}
+
 	func AddObservers()
 	{
 		self._Observers.append(contentsOf:[
+			self._NotificationCenter.addObserver(forName: .deviceListChanged, object: nil, queue: .main) { (_) in
+				self.UpdateDefaultInputDevice()
+			},
+
 			self._NotificationCenter.addObserver(forName: .defaultInputDeviceChanged, object: nil, queue: .main) { (_) in
+				self.UpdateDefaultInputDevice()
+			},
+
+			self._NotificationCenter.addObserver(forName: .defaultOutputDeviceChanged, object: nil, queue: .main) { (_) in
 				self.UpdateDefaultInputDevice()
 			},
 		])

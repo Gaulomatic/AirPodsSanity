@@ -118,7 +118,7 @@ class Preferences
 		{
 			if let __UnWrapped = self._PreferencesFile.AirPodsDeviceNames
 			{
-				return __UnWrapped
+				return self.NormalizeDeviceNames(deviceNames: __UnWrapped)
 			}
 			else
 			{
@@ -127,12 +127,32 @@ class Preferences
 		}
 		set(value)
 		{
-			self._PreferencesFile.AirPodsDeviceNames = value
+			self._PreferencesFile.AirPodsDeviceNames = self.NormalizeDeviceNames(deviceNames: value)
 		}
 	}
 	
 	public func WriteSettings()
 	{
 		PreferencesLoader.WriteSettings(preferences: self._PreferencesFile)
+	}
+
+	private func NormalizeDeviceNames(deviceNames: [String]) -> [String]
+	{
+		var __DeviceNames: [String] = []
+
+		for __DeviceName in deviceNames
+		{
+			if __DeviceName.isEmpty
+			{
+				continue
+			}
+
+			if !__DeviceNames.contains(__DeviceName)
+			{
+				__DeviceNames.append(__DeviceName)
+			}
+		}
+
+		return __DeviceNames
 	}
 }
