@@ -244,16 +244,18 @@ class MenuBar
 
 	private func CreateOutputDeviceItems(simply: SimplyCoreAudio, preferences: Preferences) -> [NSMenuItem]
 	{
-		let __InputDevices = simply.allOutputDevices
+		let __OutputDevices = simply.allOutputDevices
+		let __ConnectedOutputDeviceNames = __OutputDevices.map({ $0.name })
 		var __MenuItems: [NSMenuItem] = []
 
-		for __AudioDevice in __InputDevices
+		for __AudioDevice in __OutputDevices
 		{
 			let __MenuItem = NSMenuItem()
 
 			__MenuItem.title = __AudioDevice.name
 			__MenuItem.target = self
 			__MenuItem.action = #selector(OnSelectOutputDevice(_:))
+			__MenuItem.representedObject = __AudioDevice.name
 			__MenuItem.state = NSControl.StateValue.off
 
 			if preferences.AirPodsDeviceNames.contains(__AudioDevice.name)
@@ -264,7 +266,55 @@ class MenuBar
 			__MenuItems.append(__MenuItem)
 		}
 
-		return __MenuItems.sorted(by: { $0.title < $1.title })
+		__MenuItems.sort(by: { $0.title < $1.title })
+
+		let __DisconnectedAirPodsDeviceNames = preferences.AirPodsDeviceNames
+			.filter({ !__ConnectedOutputDeviceNames.contains($0) })
+			.sorted()
+
+		if !__DisconnectedAirPodsDeviceNames.isEmpty
+		{
+			__MenuItems.append(NSMenuItem.separator())
+			__MenuItems.append(self.CreateSectionLabelItem(title: NSLocalizedString("MenuBar.DisconnectedAirPods", comment: "")))
+
+			for __DeviceName in __DisconnectedAirPodsDeviceNames
+			{
+				__MenuItems.append(self.CreateDisconnectedAirPodsItem(deviceName: __DeviceName))
+			}
+		}
+
+		return __MenuItems
+	}
+
+	private func CreateSectionLabelItem(title: String) -> NSMenuItem
+	{
+		let __MenuItem = NSMenuItem()
+
+		__MenuItem.title = title
+		__MenuItem.isEnabled = false
+
+		return __MenuItem
+	}
+
+	private func CreateDisconnectedAirPodsItem(deviceName: String) -> NSMenuItem
+	{
+		let __MenuItem = NSMenuItem()
+
+		__MenuItem.title = deviceName
+		__MenuItem.representedObject = deviceName
+
+		let __Submenu = NSMenu()
+		let __RemoveItem = NSMenuItem()
+
+		__RemoveItem.title = NSLocalizedString("MenuBar.RemoveAirPods", comment: "")
+		__RemoveItem.target = self
+		__RemoveItem.action = #selector(OnRemoveAirPods(_:))
+		__RemoveItem.representedObject = deviceName
+
+		__Submenu.addItem(__RemoveItem)
+		__MenuItem.submenu = __Submenu
+
+		return __MenuItem
 	}
 
 	private func AddItems(menu: NSMenu, items: [NSMenuItem], label: String)
@@ -390,26 +440,36 @@ class MenuBar
 	@objc private func OnSelectOutputDevice(_ sender: NSMenuItem)
 	{
 		let __Preferences = self._Preferences
+		guard let __DeviceName = sender.representedObject as? String else { return }
 
 		if sender.state == NSControl.StateValue.on
 		{
-			if __Preferences.AirPodsDeviceNames.contains(sender.title)
+			if __Preferences.AirPodsDeviceNames.contains(__DeviceName)
 			{
-				__Preferences.AirPodsDeviceNames = __Preferences.AirPodsDeviceNames.filter { $0 != sender.title }
+				__Preferences.AirPodsDeviceNames = __Preferences.AirPodsDeviceNames.filter { $0 != __DeviceName }
 			}
 
 			sender.state = NSControl.StateValue.off
 		}
 		else if sender.state == NSControl.StateValue.off
 		{
-			if !__Preferences.AirPodsDeviceNames.contains(sender.title)
+			if !__Preferences.AirPodsDeviceNames.contains(__DeviceName)
 			{
-				__Preferences.AirPodsDeviceNames.append(sender.title)
+				__Preferences.AirPodsDeviceNames.append(__DeviceName)
 			}
 
 			sender.state = NSControl.StateValue.on
 		}
 		
 		self._Preferences.WriteSettings()
+	}
+
+	@objc private func OnRemoveAirPods(_ sender: NSMenuItem)
+	{
+		guard let __DeviceName = sender.representedObject as? String else { return }
+
+		self._Preferences.AirPodsDeviceNames = self._Preferences.AirPodsDeviceNames.filter({ $0 != __DeviceName })
+		self._Preferences.WriteSettings()
+		self.CreateMenu()
 	}
 }

@@ -12,5 +12,7 @@
 "MenuBar.IsEnabled" = "Enable Sanitizer";
 "MenuBar.InputDevices" = "Preferred Input Device:";
 "MenuBar.OutputDevices" = "Which are AirPods?";
+"MenuBar.DisconnectedAirPods" = "Disconnected AirPods:";
+"MenuBar.RemoveAirPods" = "Remove from AirPods";
 "MenuBar.Quit" = "Quit";
 "MenuBar.QuitShortcut" = "q";
