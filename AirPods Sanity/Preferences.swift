@@ -6,6 +6,8 @@ import Foundation
 
 class Preferences
 {
+	static let DidChange = Notification.Name("eu.punke.AirPods-Sanity.PreferencesChanged")
+
 	private static var _Instance: Preferences?
 	private let _PreferencesFile: PreferencesFile
 
@@ -134,5 +136,6 @@ class Preferences
 	public func WriteSettings()
 	{
 		PreferencesLoader.WriteSettings(preferences: self._PreferencesFile)
+		NotificationCenter.default.post(name: Preferences.DidChange, object: nil)
 	}
 }

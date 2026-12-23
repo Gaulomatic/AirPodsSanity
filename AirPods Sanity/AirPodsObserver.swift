@@ -66,6 +66,7 @@ private extension AirPodsObserver
 		DispatchQueue.main.asyncAfter(deadline: .now() + __Seconds)
 		{
 			guard let __DefaultOutputDevice = self._Simply.defaultOutputDevice else { return }
+			guard self._Preferences.AirPodsDeviceNames.contains(__DefaultOutputDevice.name) else { return }
 			guard let __SampleRates = __DefaultOutputDevice.nominalSampleRates?.sorted(by: { $0 > $1 }) else { return }
 
 			self.RemoveObservers()
@@ -78,6 +79,10 @@ private extension AirPodsObserver
 	{
 		self._Observers.append(contentsOf:[
 			self._NotificationCenter.addObserver(forName: .defaultInputDeviceChanged, object: nil, queue: .main) { (_) in
+				self.UpdateDefaultInputDevice()
+			},
+
+			self._NotificationCenter.addObserver(forName: Preferences.DidChange, object: nil, queue: .main) { (_) in
 				self.UpdateDefaultInputDevice()
 			},
 		])
